@@ -1,33 +1,43 @@
-# MoonDeck ![Status](https://github.com/FrogTheFrog/moondeck/actions/workflows/build.yaml/badge.svg) [![Chat](https://img.shields.io/badge/Chat-on%20discord-7289da.svg)](https://discord.com/invite/U88fbeHyzt)
+# MoonDeck for Vibepollo
 
-A plugin that lets you play any of your Steam games via Moonlight without needing to add them to Sunshine first, providing a similar experience to GeForce GameStream or Steam Remote Play.
+A Decky Loader plugin that launches Steam games through the official Moonlight client. This fork adds automatic support for Vibepollo's application-ordering names while remaining compatible with Apollo and Sunshine.
 
-![quicksettings](.github/assets/quickmenu.png)
+MoonDeck runs on Steam Deck and coordinates with [MoonDeckBuddy](https://github.com/andymuniz/moondeck-buddy) on the host PC. Vibepollo is the Windows streaming host; it does not replace the Moonlight client on Steam Deck.
 
-## What is it really?
+See the [Vibepollo setup guide](docs/vibepollo-setup.md) for complete Windows and Steam Deck installation instructions.
 
-MoonDeck is an automation tool that will simplify launching your Steam games via the Moonlight client for streaming.
+## Install from a release
 
-It requires an additional lightweight app to be installed on the host PC - [MoonDeck Buddy](https://github.com/FrogTheFrog/moondeck-buddy). Additional one-time setup instructions can be found within the settings page of the plugin itself.
+1. Install [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) on Steam Deck.
+2. Download `moondeck.zip` from this fork's [Releases](https://github.com/andymuniz/moondeck/releases).
+3. Use Decky's developer/plugin ZIP installation option to install the archive.
 
-## Building
+The initial fork version is `1.11.3-vibepollo.1`.
 
-To build and deploy the plugin package first copy `.env.example` to `.env` and update any relevant settings. Then either:
+## Build locally
 
-* Run `pnpm` commands `pnpm run setup` and `pnpm run build:plugin` and `pnpm run deploy`.
-* Run VSCode tasks Ctrl+Shift+P or Cmd+Shift+P and run: `Tasks: Run Task` and choose the task to run.
+On Linux or macOS with Node.js, pnpm, Git, and the Decky CLI prerequisites:
+
+```sh
+pnpm run setup
+pnpm run test
+PYTHONPATH=defaults/python python -m unittest discover -s defaults/python/tests -v
+pnpm run build:plugin
+```
+
+The installable archive is generated at `out/moondeck.zip`. Copy `.env.example` to `.env` and configure the Steam Deck connection values before using `pnpm run deploy` for developer deployment.
+
+The `Build` GitHub Actions workflow performs the same checks and builds. Run it manually with the version tag matching `package.json` to create a versioned prerelease.
 
 ## Internal data
 
-This plugin stores data in the following directories:
+- Settings: `/home/$USER/.config/moondeck/settings.json`
+- Backend log: `/tmp/moondeck.log`
+- Runner log: `/tmp/moondeck-runner.log`
+- Moonlight log: `/tmp/moondeck-runner-moonlight.log`
 
-* Settings - `/home/$USER/.config/moondeck/settings.json`
-* Backend logs - `/tmp/moondeck.log`
-* Runner logs - `/tmp/moondeck-runner.log`
-* Moonlight logs - `/tmp/moondeck-runner-moonlight.log`
-
-Additional frontend logs are written to the `web console`.
+Frontend messages are written to the Steam web console.
 
 ## License
 
-This is licensed under GNU GPLv3.
+GNU GPLv3. This is a compatibility fork of [FrogTheFrog/moondeck](https://github.com/FrogTheFrog/moondeck).
