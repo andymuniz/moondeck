@@ -1,7 +1,7 @@
 {
   "name": "moondeck",
-  "version": "1.11.3",
-  "description": "MoonDeck lets you play any of your Steam games via Moonlight without needing to add them to Sunshine first, providing a similar experience to GeForce GameStream or Steam Remote Play.",
+  "version": "1.11.3-vibepollo.1",
+  "description": "MoonDeck launches Steam games through Moonlight using Vibepollo, Apollo, or Sunshine and MoonDeckBuddy.",
   "type": "module",
   "scripts": {
     "setup": "pnpm i && ([ -f ./cli/decky ] || pnpm run setup:cli) && (which docker >/dev/null || echo 'Docker not found, you will need it for backend development.')",
@@ -22,7 +22,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/FrogTheFrog/moondeck"
+    "url": "git+https://github.com/andymuniz/moondeck"
   },
   "keywords": [
     "decky",
@@ -34,9 +34,9 @@
   "author": "FrogTheFrog",
   "license": "GNU GPLv3",
   "bugs": {
-    "url": "https://github.com/FrogTheFrog/moondeck/issues"
+    "url": "https://github.com/andymuniz/moondeck/issues"
   },
-  "homepage": "https://github.com/FrogTheFrog/moondeck#readme",
+  "homepage": "https://github.com/andymuniz/moondeck#readme",
   "devDependencies": {
     "@decky/rollup": "^1.0.2",
     "@decky/ui": "^4.11.1",

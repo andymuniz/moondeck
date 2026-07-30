@@ -1,8 +1,34 @@
 import contextlib
 
+from collections.abc import Iterable
 from typing import Optional, TypedDict, cast
 from .logger import logger
 from . import constants
+
+
+VIBEPOLLO_ORDERING_PREFIXES = "\u200b\u200c"
+
+
+def resolve_stream_app_name(requested_name: str, advertised_names: Iterable[str]) -> Optional[str]:
+    """Return the host's raw app name while ignoring Vibepollo ordering prefixes."""
+    names = list(dict.fromkeys(advertised_names))
+    requested_casefold = requested_name.casefold()
+
+    exact_matches = [name for name in names if name.casefold() == requested_casefold]
+    if len(exact_matches) == 1:
+        return exact_matches[0]
+    if len(exact_matches) > 1:
+        return None
+
+    normalized_matches = [
+        name
+        for name in names
+        if name.lstrip(VIBEPOLLO_ORDERING_PREFIXES).casefold() == requested_casefold
+    ]
+    if len(normalized_matches) == 1:
+        return normalized_matches[0]
+
+    return None
 
 
 class ResolutionSize(TypedDict):
@@ -46,7 +72,7 @@ class MoonlightProxy(contextlib.AbstractAsyncContextManager):
     async def __aexit__(self, *args):
         return await self.terminate()
     
-    async def get_apps(self, hostname: str):
+    async def get_apps(self, hostname: str) -> Optional[list[str]]:
         # Lazy import to improve CLI performance
         from . import utils
         import psutil
@@ -56,24 +82,43 @@ class MoonlightProxy(contextlib.AbstractAsyncContextManager):
 
         args += ["list", hostname]
         logger.info(f"Executing: {exec} {' '.join(args)}")
-        self.process = await utils.create_subprocess_exec(exec, *args, stderr_to_devnull=True)
-        self.__proc = psutil.Process(self.process.pid)
+        try:
+            self.process = await utils.create_subprocess_exec(exec, *args, stderr_to_devnull=True)
+            self.__proc = psutil.Process(self.process.pid)
 
-        output, _ = await self.process.communicate()
-        success = self.process.returncode == 0
-        self.process = None
-        self.__proc = None
+            output, _ = await self.process.communicate()
+            if self.process.returncode != 0:
+                logger.warning(f"Moonlight app listing failed with exit code {self.process.returncode}.")
+                return None
 
-        if success:
-            apps: set[str] = set()
-            if output:
-                output = output.decode()
-                output = output.split("\n")
-                for app in output:
-                    if app:
-                        apps.add(app)
-            return sorted(list(apps))
-        return None     
+            apps = {app for app in output.decode(errors="replace").splitlines() if app}
+            logger.info(f"Moonlight advertised apps: {sorted(apps)!r}")
+            return sorted(apps)
+        finally:
+            self.process = None
+            self.__proc = None
+
+    async def resolve_host_app(self, hostname: str, requested_name: str) -> str:
+        try:
+            advertised_names = await self.get_apps(hostname)
+        except Exception as error:
+            logger.warning(f"Could not list Moonlight apps; using {requested_name!r}: {error}")
+            return requested_name
+
+        if advertised_names is None:
+            logger.warning(f"Could not list Moonlight apps; using {requested_name!r}.")
+            return requested_name
+
+        resolved_name = resolve_stream_app_name(requested_name, advertised_names)
+        if resolved_name is None:
+            logger.warning(
+                f"Could not uniquely resolve Moonlight app {requested_name!r}; using the requested name."
+            )
+            return requested_name
+
+        if resolved_name != requested_name:
+            logger.info(f"Resolved Moonlight app {requested_name!r} to advertised name {resolved_name!r}.")
+        return resolved_name
 
     async def start(self, hostname: str, host_app: str, cmd_options: Optional[CommandLineOptions] = None):
         # Lazy import to improve CLI performance
@@ -81,6 +126,7 @@ class MoonlightProxy(contextlib.AbstractAsyncContextManager):
         import psutil
         
         assert self.process is None, "Another instance of Moonlight has been started already!"
+        host_app = await self.resolve_host_app(hostname, host_app)
         exec, args = self.__get_exec_with_args()
 
         if cmd_options:
@@ -126,7 +172,7 @@ class MoonlightProxy(contextlib.AbstractAsyncContextManager):
 
         args += ["stream", hostname, host_app]
 
-        logger.info(f"Executing: {exec} {' '.join(args)}")
+        logger.info(f"Executing Moonlight stream for app {host_app!r}: {exec} {' '.join(args)}")
         self.process = await utils.create_subprocess_exec(exec, *args)
         self.__proc = psutil.Process(self.process.pid)
 
